@@ -173,10 +173,16 @@ h2 small{font:400 14px "IBM Plex Sans Arabic",sans-serif;color:var(--mute)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const AR=/[\u0600-\u06FF]/;
+const AR=/[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const F_INI=new Set('\uFB54\uFB58\uFB5C\uFB60\uFB64\uFB68\uFB6C\uFB70\uFB74\uFB78\uFB7C\uFB80\uFB90\uFB94\uFB98\uFB9C\uFBA2\uFBA8\uFBAC\uFBD5\uFBE6\uFBE8\uFBFE\uFE8B\uFE91\uFE97\uFE9B\uFE9F\uFEA3\uFEA7\uFEB3\uFEB7\uFEBB\uFEBF\uFEC3\uFEC7\uFECB\uFECF\uFED3\uFED7\uFEDB\uFEDF\uFEE3\uFEE7\uFEEB\uFEF3'),F_MED=new Set('\uFB55\uFB59\uFB5D\uFB61\uFB65\uFB69\uFB6D\uFB71\uFB75\uFB79\uFB7D\uFB81\uFB91\uFB95\uFB99\uFB9D\uFBA3\uFBA9\uFBAD\uFBD6\uFBE7\uFBE9\uFBFF\uFE77\uFE79\uFE7B\uFE7D\uFE7F\uFE8C\uFE92\uFE98\uFE9C\uFEA0\uFEA4\uFEA8\uFEB4\uFEB8\uFEBC\uFEC0\uFEC4\uFEC8\uFECC\uFED0\uFED4\uFED8\uFEDC\uFEE0\uFEE4\uFEE8\uFEEC\uFEF4'),F_FIN=new Set('\uFB51\uFB53\uFB57\uFB5B\uFB5F\uFB63\uFB67\uFB6B\uFB6F\uFB73\uFB77\uFB7B\uFB7F\uFB83\uFB85\uFB87\uFB89\uFB8B\uFB8D\uFB8F\uFB93\uFB97\uFB9B\uFB9F\uFBA1\uFBA5\uFBA7\uFBAB\uFBAF\uFBB1\uFBD4\uFBD8\uFBDA\uFBDC\uFBDF\uFBE1\uFBE3\uFBE5\uFBFD\uFE82\uFE84\uFE86\uFE88\uFE8A\uFE8E\uFE90\uFE94\uFE96\uFE9A\uFE9E\uFEA2\uFEA6\uFEAA\uFEAC\uFEAE\uFEB0\uFEB2\uFEB6\uFEBA\uFEBE\uFEC2\uFEC6\uFECA\uFECE\uFED2\uFED6\uFEDA\uFEDE\uFEE2\uFEE6\uFEEA\uFEEE\uFEF0\uFEF2');
 const HEAD_NAME=/(^|\s)(ال)?اسم|اسماء|أسماء|الموظف|المنتسب|الطالب|name/i;
 const HEAD_LATE=/تأخ|تاخ|late|delay/i;
 /* plural column headers = a count column for that unit */
+const STATUS=/غير مسدد|غير مسدّد|لم يسدد|لم يسدّد|غير مدفوع|لم يدفع/;
+const STATUS_TEXT={'غيرمسدد':'غير مسدد','غيرمسدّد':'غير مسدد','لميسدد':'لم يسدد','لميسدّد':'لم يسدد','غيرمدفوع':'غير مدفوع','لميدفع':'لم يدفع'};
+const SERIAL=/^(#|ت|م|ن|رقم|الرقم|تسلسل|التسلسل|ر\.?ت|no\.?)$/i;
+const ZERO_WORD=/^(لا يوجد|لايوجد|بدون|بدون تأخير|لا)$/;
+const HEAD_TOTAL=/إجمالي|اجمالي|مجموع|المجموع/;
 const HEAD_UNIT=[['y',/سنوات|السنوات|سنين|الأعوام/],['mo',/أشهر|اشهر|الأشهر|الاشهر|شهور|الشهور/],['d',/أيام|ايام|الأيام|الايام/],['h',/ساعات|الساعات/],['mi',/دقائق|الدقائق/]];
 const HINT=[['y',/سنة|سنوات|عام/],['mo',/شهر|أشهر|اشهر/],['d',/يوم|أيام|ايام/],['h',/ساعة|ساعات/],['mi',/دقيقة|دقائق/]];
 const KEYS=['y','mo','d','h','mi'];
@@ -261,6 +267,7 @@ function delayText(r,spoken){
 const isZero=r=>{const p=parseDelay(r.late,r.u);return !!p&&totalMin(p)===0};
 function sentence(r){
   if(isZero(r))return `${r.name}، لا يوجد تأخير`;
+  if(!parseDelay(r.late,r.u))return `${r.name}، ${r.late}`;
   const tpl=$('tpl').value==='custom'?($('custom').value||'{الاسم}، {التأخير}'):$('tpl').value;
   const lt=delayText(r,$('numMode').value==='words');
   return tpl.replace(/\{الاسم\}/g,r.name).replace(/\{التأخير\}/g,lt);
@@ -276,7 +283,7 @@ async function readPdf(file){
     let lines=[];
     for(let p=1;p<=pdf.numPages;p++){
       const tc=await (await pdf.getPage(p)).getTextContent();
-      lines=lines.concat(toLines(tc.items));
+      lines=lines.concat(toLines(tc.items,p));
       $('fname').textContent=`جارٍ قراءة الصفحة ${p} من ${pdf.numPages}`;
     }
     const found=extract(lines);
@@ -285,7 +292,14 @@ async function readPdf(file){
     load(found);if(found.length)toast(`تمت قراءة ${found.length} اسماً`);
   }catch(e){msg('حدث خطأ أثناء قراءة الملف: '+e.message);$('fname').textContent=''}
 }
-const clean=t=>t.replace(/[\u0000-\u001F\u200B-\u200F\u202A-\u202E]/g,'').replace(/ا([اأإآ])ل/g,'ال$1').replace(/(^|\s)ال(?=\s|$)/g,'$1لا');
+/* some PDFs store Arabic in visual (reversed) order: detect by glyph shapes at word edges */
+function fixVisual(s){let bad=0,good=0;
+  for(const w of s.split(/\s+/)){const cs=[...w].filter(c=>/[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(c));if(cs.length<2)continue;const a=cs[0],z=cs[cs.length-1];
+    if(F_FIN.has(a)||F_MED.has(a)||F_INI.has(z)||F_MED.has(z))bad++;if(F_INI.has(a)||F_FIN.has(z))good++}
+  if(bad<=good)return s;
+  return [...s].reverse().join('').replace(/\d+/g,d=>[...d].reverse().join('')).replace(/[()\[\]]/g,c=>({'(':')',')':'(','[':']',']':'['}[c]));
+}
+const clean=t=>fixVisual(t).normalize('NFKC').replace(/[\u0000-\u001F\u200B-\u200F\u202A-\u202E]/g,'').replace(/ا([اأإآ])ل/g,'ال$1').replace(/(^|\s)ال(?=\s|$)/g,'$1لا');
 function joinParts(parts){
   if(!parts||!parts.length)return '';
   parts=[...parts].sort((a,b)=>a.x-b.x);
@@ -295,7 +309,7 @@ function joinParts(parts){
   ps.forEach((p,k)=>{if(!k){t=p.s;return}const prev=ps[k-1];const gap=ar?prev.x-(p.x+p.w):p.x-(prev.x+prev.w);t+=(gap>p.h*.15||/\s$/.test(t)?' ':'')+p.s});
   return t.replace(/\s+/g,' ').trim();
 }
-function toLines(items){
+function toLines(items,pg){
   const pts=items.map(i=>({s:clean(i.str||''),x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10})).filter(p=>p.s.trim());
   pts.sort((a,b)=>b.y-a.y);
   const lines=[];
@@ -306,22 +320,22 @@ function toLines(items){
     for(const it of l.items){const c=cells[cells.length-1];
       if(c&&it.x-c.x2<it.h*.45){c.parts.push(it);c.x2=Math.max(c.x2,it.x+it.w)}else cells.push({x1:it.x,x2:it.x+it.w,parts:[it]})}
     for(const c of cells){c.t=joinParts(c.parts);c.cx=(c.x1+c.x2)/2}
-    return cells.filter(c=>c.t);
+    const res=cells.filter(c=>c.t);res.y=l.y;res.pg=pg;res.h=Math.max(...l.items.map(i=>i.h));return res;
   });
 }
 const isNum=t=>{t=normDigits(t);return /^[\d\s:.,\-]+$/.test(t)&&/\d/.test(t)};
 const hasLetters=t=>/[\p{L}]/u.test(t);
-const unitHead=t=>{for(const[k,rx]of HEAD_UNIT)if(rx.test(t))return k;return null};
+const unitHead=t=>{if(HEAD_TOTAL.test(t))return null;for(const[k,rx]of HEAD_UNIT)if(rx.test(t))return k;return null};
 const hintOf=t=>{for(const[k,rx]of HINT)if(rx.test(t))return k;return null};
 
 function extract(lines){
-  const out=[];let cols=null;
+  const out=[],orphans=[];let cols=null;
   for(const cells of lines){
     const hn=cells.find(c=>HEAD_NAME.test(c.t)&&!/\d/.test(normDigits(c.t)));
     const heads=cells.map(c=>({c,late:HEAD_LATE.test(c.t),unit:unitHead(c.t)}));
     const anyDelayHead=heads.some(h=>h.late||h.unit);
     if(hn&&anyDelayHead){
-      cols=heads.map(h=>({cx:h.c.cx,role:h.c===hn?'n':h.late?'l':h.unit?'u':'',u:h.late?hintOf(h.c.t.replace(HEAD_LATE,'')):h.unit}));
+      cols=heads.map(h=>({cx:h.c.cx,ser:SERIAL.test(h.c.t.trim()),role:h.c===hn?'n':h.late?'l':h.unit?'u':'',u:h.late?hintOf(h.c.t.replace(HEAD_LATE,'')):h.unit}));
       fixLate(cols);continue;
     }
     // second header row with unit sub-columns (e.g. "التأخير" above "أشهر | أيام")
@@ -331,23 +345,51 @@ function extract(lines){
     }
     if(cols){
       const buckets=cols.map(()=>[]);
-      for(const c of cells)for(const p of c.parts){
-        const mid=p.x+p.w/2;let bi=0;
-        cols.forEach((col,i)=>{if(Math.abs(col.cx-mid)<Math.abs(cols[bi].cx-mid))bi=i});
-        buckets[bi].push(p);
+      const ni=cols.findIndex(c=>c.role==='n'),ncx=cols[ni].cx;
+      const nearest=mid=>{let bi=0;cols.forEach((col,i)=>{if(Math.abs(col.cx-mid)<Math.abs(cols[bi].cx-mid))bi=i});return bi};
+      const wordsTo=cols.map(()=>[]);
+      const allowed=i=>!(cols[i].ser||cols[i].role==='u'||cols[i].role==='l');
+      for(const c of cells){
+        const wordy=hasLetters(c.t)&&!STATUS.test(c.t)&&!ZERO_WORD.test(c.t)&&!parseDelayLoose(c.t);
+        if(!wordy){for(const p of c.parts)buckets[nearest(p.x+p.w/2)].push(p);continue}
+        // split into words: digits go by position, words go to the nearest text column
+        const ps=[...c.parts].sort((a,b)=>a.x-b.x),groups=[];
+        for(const p of ps){const dig=/^[\d\s.,:\/\-]+$/.test(p.s),g=groups[groups.length-1];
+          if(g&&p.x-g.x2<=p.h*.15&&dig===g.dig){g.ps.push(p);g.x2=Math.max(g.x2,p.x+p.w)}else groups.push({x1:p.x,x2:p.x+p.w,ps:[p],dig})}
+        for(const g of groups){
+          if(g.dig){g.ps.forEach(p=>buckets[nearest(p.x+p.w/2)].push(p));continue}
+          const mid=(g.x1+g.x2)/2;let t=ni,bd=1e9;
+          cols.forEach((col,i)=>{if(!allowed(i))return;const d=Math.abs(col.cx-mid);if(d<bd){bd=d;t=i}});
+          wordsTo[t].push(...g.ps)}
       }
-      const nameT=joinParts(buckets[cols.findIndex(c=>c.role==='n')]);
-      if(hasLetters(nameT)&&!isNum(nameT)){
+      // a word sharing a column with numbers is a long name spilling over: give it back to the name
+      wordsTo.forEach((ws,i)=>{if(ws.length)(i!==ni&&buckets[i].length?buckets[ni]:buckets[i]).push(...ws)});
+      const nameT=joinParts(buckets[ni]);
+      const before=out.length,hasDigits=cells.some(c=>/\d/.test(normDigits(c.t)));
+      if(!hasDigits&&!STATUS.test(cells.map(c=>c.t).join(''))&&!buckets.some((b,i)=>(cols[i].role==='u'||cols[i].role==='l')&&b.length)){const ot=joinParts(buckets.flat());if(hasLetters(ot))orphans.push({t:ot,y:cells.y,pg:cells.pg,h:cells.h});continue}
+      if(hasDigits||hasLetters(nameT)){
         const lc=cols.findIndex(c=>c.role==='l');
-        if(lc>=0){const lt=joinParts(buckets[lc]);if(lt&&!HEAD_LATE.test(lt)){out.push(mk(nameT,lt,cols[lc].u));continue}}
-        const units=cols.map((c,i)=>c.role==='u'?[c.u,normDigits(joinParts(buckets[i]))]:null).filter(x=>x&&/^\d+(\.\d+)?$/.test(x[1]));
-        if(units.length){const p={};units.forEach(([u,v])=>p[u]=(p[u]||0)+(+v));out.push(mk(nameT,canon(p)));continue}
+        if(lc>=0){const lt=joinParts(buckets[lc]);if(lt&&!HEAD_LATE.test(lt)){out.push(Y(cells,mk(nameT,lt,cols[lc].u)));continue}}
+        const lineT=cells.map(c=>c.t).join(' ').replace(/\s+/g,' '),sm=lineT.replace(/\s/g,'').match(new RegExp(STATUS.source.replace(/ /g,'')));
+        const status=sm?(STATUS_TEXT[sm[0]]||sm[0]):null;
+        if(status){out.push(Y(cells,mk(nameT,status)));continue}
+        const units=cols.map((c,i)=>c.role==='u'?[c.u,normDigits(joinParts(buckets[i])).trim()]:null).filter(x=>x&&/^(\d+(\.\d+)?|-+|—)$/.test(x[1]));
+        if(units.length){const p={};units.forEach(([u,v])=>{if(/\d/.test(v))p[u]=(p[u]||0)+(+v)});out.push(Y(cells,mk(nameT,canon(p))));continue}
       }
     }
+    if(cols)continue;
     const g=guess(cells);if(g)out.push(g);
   }
-  return out.filter(r=>r.name.length>1&&!HEAD_NAME.test(r.name)&&!/المجموع|الإجمالي|الاجمالي|total/i.test(r.name));
+  // re-attach names that wrapped onto their own line to the nearest row
+  for(const o of orphans){
+    let best=null,bd=1e9;
+    for(const r of out)if(r.pg===o.pg&&r.y!==undefined){const d=Math.abs(r.y-o.y);if(d<bd){bd=d;best=r}}
+    if(best&&bd<o.h*3.5)best.name=(o.y>best.y?o.t+' '+best.name:best.name+' '+o.t).trim();
+  }
+  out.forEach(r=>{r.name=r.name.replace(/\s+/g,' ').trim();delete r.y;delete r.pg});
+  return out.filter(r=>r.name.length>1&&!/^(الاسم|اسم|الأسماء|الاسماء|اسم ال\S+)$/.test(r.name)&&!/المجموع|إجمالي|اجمالي|عدد العملاء|total/i.test(r.name));
 }
+const Y=(cells,r)=>Object.assign(r,{y:cells.y,pg:cells.pg});
 function fixLate(cols){if(!cols.some(c=>c.role==='u'))return;/* unit columns win; keep generic only if no unit columns */}
 function canon(p){const s=KEYS.filter(k=>p[k]).map(k=>countPhrase(p[k],k,false)).join(' و');return s||'0'}
 
@@ -463,7 +505,7 @@ function stats(){
   let max=null,mv=-1;late.forEach(r=>{const m=totalMin(parseDelay(r.late,r.u));if(m>mv){mv=m;max=r}});
   const unread=rows.filter(r=>!parseDelay(r.late,r.u)).length;
   $('stats').innerHTML=[[rows.length,'إجمالي الأسماء'],[late.length,'المتأخرون'],[rows.length-late.length,'بدون تأخير'],[max?esc(delayText(max,false)):'—',max?'أطول تأخير: '+esc(max.name):'أطول تأخير']]
-    .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')+(unread?`<div><b>${unread}</b><span>مدد غير مفهومة، ستُقرأ كما هي</span></div>`:'');
+    .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')+(unread?`<div><b>${unread}</b><span>حالات نصية تُقرأ كما هي (مثل: غير مسدد)</span></div>`:'');
   $('sum').textContent=`${rows.length} اسماً`;
   $('play').disabled=!rows.length;
 }
@@ -471,7 +513,7 @@ function renderList(){
   $('list').innerHTML=rows.map((r,i)=>`<li data-i="${i}"><button class="n" aria-label="ابدأ من هنا" title="ابدأ من هنا">${i+1}</button><input aria-label="الاسم" data-k="name" value="${esc(r.name)}"><input class="d" aria-label="التأخير" data-k="late" value="${esc(r.late)}" placeholder="مثال: 3 أيام"><button class="x" aria-label="حذف" data-del>×</button><span class="sayd">${esc(helper(r))}</span></li>`).join('');
   filter();stats();show(false);save();
 }
-function helper(r){if(!r.late)return 'اكتب مدة التأخير، مثل: 3 أيام أو شهران';if(!parseDelay(r.late,r.u))return 'لم تُفهم المدة، ستُقرأ كما هي';const t=isZero(r)?'لا يوجد تأخير':delayText(r,false);return t===r.late.trim()?'':'يُقرأ: '+t}
+function helper(r){if(!r.late)return 'اكتب مدة التأخير، مثل: 3 أيام أو شهران';if(!parseDelay(r.late,r.u))return 'ليست مدة، ستُقرأ كما هي: '+r.late;const t=isZero(r)?'لا يوجد تأخير':delayText(r,false);return t===r.late.trim()?'':'يُقرأ: '+t}
 function filter(){const q=$('search').value.trim();document.querySelectorAll('#list li').forEach(li=>li.classList.toggle('off',!!q&&!rows[+li.dataset.i].name.includes(q)))}
 function save(){store.set('lateRows',rows)}
 function load(list){rows=list;playing=false;paused=false;clearTimeout(timer);if(synth)synth.cancel();idx=0;setBtns();state('جاهز');$('player').classList.remove('hide');$('restoreBox').classList.add('hide');renderList()}
