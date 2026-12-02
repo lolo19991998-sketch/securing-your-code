@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>قارئ التأخير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm roll-call assistant — clear, big, readable across a room.
+   IDEA: the attendance clerk's flip card: one name at a time, turned over after it's read.
+   PICTURE: a large flip card holding the current name and its lateness, with a progress strip.
+   COLOUR and TYPE: warm white ground, near-black ink, signal red for lateness; Tajawal + IBM Plex Sans Arabic.
+   LAYOUT: one column: upload → card + controls → editable list. Stacks naturally on phone, iPad, desktop. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#14110f);--ink:light-dark(#1b1816,#f2eee9);--mute:light-dark(#6d6660,#a59d95);
+--card:light-dark(#fff,#1f1b18);--line:light-dark(#e1dcd5,#3a332d);--red:#d63a2a;--redsoft:light-dark(#fbe3df,#3d1c17);--ok:light-dark(#2f7d4f,#6cc792)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(18px,4vw,44px) max(4vw,16px) 60px}
+h1{font:800 clamp(30px,6vw,46px)/1.05 Tajawal,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed var(--line);border-radius:20px;padding:34px 18px;background:var(--card);cursor:pointer;transition:border-color .2s}
+.drop.hot,.drop:hover{border-color:var(--red)}
+.drop b{font:800 22px Tajawal,sans-serif}
+.drop span{color:var(--mute);font-size:14px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.msg{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--redsoft);display:none}
+.msg.show{display:block}
+.stage{perspective:1400px;margin:26px 0 14px}
+.card{position:relative;background:var(--card);border-radius:24px;padding:clamp(22px,5vw,44px);min-height:260px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 0 var(--line),0 18px 40px -22px rgba(0,0,0,.35);transform-origin:50% 0;border-top:8px solid var(--red)}
+.card.flip{animation:flip .55s ease}
+@keyframes flip{0%{transform:rotateX(0)}45%{transform:rotateX(-88deg);opacity:.4}55%{transform:rotateX(88deg);opacity:.4}100%{transform:rotateX(0)}}
+@media(prefers-reduced-motion:reduce){.card.flip{animation:none}}
+.count{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+.name{font:800 clamp(34px,8vw,64px)/1.1 Tajawal,sans-serif;margin:18px 0 10px;overflow-wrap:anywhere}
+.late{display:inline-flex;align-items:baseline;gap:10px;background:var(--redsoft);color:var(--red);border-radius:14px;padding:8px 16px;font:800 clamp(22px,5vw,34px) Tajawal,sans-serif;align-self:flex-start}
+.late.zero{color:var(--ok);background:transparent;padding-inline:0}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:22px}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:600 16px "IBM Plex Sans Arabic",sans-serif;min-height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.main{background:var(--red);border-color:var(--red);color:#fff;min-width:150px;font-size:18px}
+button:disabled{opacity:.45;cursor:default}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:22px 0;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.opts label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+select,.opts input[type=range]{font:16px "IBM Plex Sans Arabic",sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;width:100%}
+input[type=range]{accent-color:var(--red);padding:0!important}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+h2{font:800 24px Tajawal,sans-serif;margin:30px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2 small{font:400 14px "IBM Plex Sans Arabic",sans-serif;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) 7.5em 44px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.list li.now{background:var(--redsoft);border-radius:10px}
+.list .n{color:var(--mute);text-align:center;font-size:14px}
+.list input{font:16px "IBM Plex Sans Arabic",sans-serif;width:100%;min-height:42px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);padding:0 8px}
+.list input:hover,.list input:focus{border-color:var(--line);background:var(--card)}
+.list .d{color:var(--red);font-weight:600}
+.list button{min-height:40px;padding:0;width:40px;font-size:20px;color:var(--mute);border-color:transparent;background:transparent}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{font-size:14px;min-height:44px}
+.hide{display:none!important}
+.note{color:var(--mute);font-size:13px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>قارئ التأخير</h1>
+  <p class="sub">ارفع ملف PDF، والتطبيق يقرا كل اسم وشكد عليه تأخير، ويقلب للاسم اللي بعده وحده.</p>
+
+  <label class="drop" id="drop" for="file">
+    <b>اختار ملف PDF</b>
+    <span>أو اسحبه وذبّه هنا</span>
+    <span id="fname"></span>
+    <input type="file" id="file" accept="application/pdf,.pdf">
+  </label>
+  <div class="msg" id="msg"></div>
+
+  <section id="player" class="hide">
+    <div class="stage"><div class="card" id="card">
+      <div class="count"><span id="pos">1 / 1</span><span id="state">جاهز</span></div>
+      <div class="name" id="cname">—</div>
+      <div class="late" id="clate">—</div>
+      <div class="bar"><i id="prog"></i></div>
+    </div></div>
+
+    <div class="ctrl">
+      <button id="prev" aria-label="السابق">→ السابق</button>
+      <button id="play" class="main">▶ ابدأ القراءة</button>
+      <button id="next" aria-label="التالي">التالي ←</button>
+      <button id="again">🔁 أعد</button>
+    </div>
+
+    <div class="opts">
+      <label>الصوت<select id="voice"></select></label>
+      <label><span>السرعة: <b id="rateV">1</b></span><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></label>
+      <label><span>الانتظار بين الأسماء: <b id="gapV">1.5</b> ثانية</span><input type="range" id="gap" min="0" max="6" step="0.5" value="1.5"></label>
+      <label>وحدة الأرقام<select id="unit"><option value="min">دقائق</option><option value="hour">ساعات</option><option value="none">بدون وحدة</option></select></label>
+      <label class="chk"><input type="checkbox" id="skip0"> تخطّي اللي ما عنده تأخير</label>
+      <label class="chk"><input type="checkbox" id="twice"> اقرا كل اسم مرتين</label>
+    </div>
+
+    <h2>الأسماء <small id="sum"></small></h2>
+    <ul class="list" id="list"></ul>
+    <div class="tools">
+      <button id="add">+ إضافة اسم</button>
+      <button id="rev">عكس حروف الأسماء (إذا طلعت مقلوبة)</button>
+      <button id="sort">ترتيب حسب التأخير</button>
+    </div>
+  </section>
+  <p class="note">الملف يُقرأ داخل جهازك فقط وما يترفع لأي مكان. يشتغل على الحاسبة والآيباد والموبايل. إذا الـ PDF صورة ممسوحة (سكانر) بدون نص، ما يكدر يقرا الأسماء منه.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const AR=/[؀-ۿ]/;
+const HEAD_NAME=/(^|\s)(ال)?اسم|اسماء|أسماء|الموظف|name/i;
+const HEAD_LATE=/تأخ|تاخ|دقائق|late|delay/i;
+let rows=[],idx=0,playing=false,timer=null,said=0;
+
+const normDigits=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(t){$('msg').textContent=t;$('msg').classList.toggle('show',!!t)}
+
+/* ---------- PDF reading ---------- */
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+async function readPdf(file){
+  if(!window.pdfjsLib){msg('ما كدرت أحمّل قارئ الـ PDF. تأكد من الإنترنت وأعد المحاولة.');return}
+  msg('');$('fname').textContent='جاري القراءة: '+file.name+' …';
+  try{
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    let lines=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      const tc=await (await pdf.getPage(p)).getTextContent();
+      lines=lines.concat(toLines(tc.items));
+      $('fname').textContent=`جاري القراءة: صفحة ${p} من ${pdf.numPages}`;
+    }
+    const found=extract(lines);
+    $('fname').textContent=file.name;
+    if(!found.length){msg(lines.length?'لكيت نص بالملف بس ما كدرت أطلع منه أسماء مع أرقام تأخير. تكدر تضيفهم يدوياً من "إضافة اسم".':'الملف ما بيه نص قابل للقراءة (غالباً صورة ممسوحة). جرّب ملف PDF مصدّر من Excel أو Word.');}
+    load(found);
+  }catch(e){msg('صار خطأ بقراءة الملف: '+e.message);$('fname').textContent=''}
+}
+
+const clean=t=>t.replace(/[\u0000-\u001F\u200B-\u200F\u202A-\u202E]/g,'').replace(/ا([اأإآ])ل/g,'ال$1');
+function joinParts(parts){
+  parts=[...parts].sort((a,b)=>a.x-b.x);
+  const ar=parts.some(p=>AR.test(p.s));
+  const ps=ar?parts.reverse():parts;
+  let t='';
+  ps.forEach((p,k)=>{if(!k){t=p.s;return}const prev=ps[k-1];const gap=ar?prev.x-(p.x+p.w):p.x-(prev.x+prev.w);t+=(gap>p.h*.15||/\s$/.test(t)?' ':'')+p.s});
+  return t.replace(/\s+/g,' ').trim();
+}
+function toLines(items){
+  const pts=items.map(i=>({s:clean(i.str||''),x:i.transform[4],y:i.transform[5],w:i.width||0,h:Math.abs(i.transform[3])||10})).filter(p=>p.s.trim());
+  pts.sort((a,b)=>b.y-a.y);
+  const lines=[];
+  for(const p of pts){
+    const L=lines.find(l=>Math.abs(l.y-p.y)<=Math.max(3,p.h*.4));
+    L?L.items.push(p):lines.push({y:p.y,items:[p]});
+  }
+  return lines.map(l=>{
+    l.items.sort((a,b)=>a.x-b.x);
+    const cells=[];
+    for(const it of l.items){
+      const c=cells[cells.length-1];
+      if(c&&it.x-c.x2<it.h*.45){c.parts.push(it);c.x2=Math.max(c.x2,it.x+it.w)}
+      else cells.push({x1:it.x,x2:it.x+it.w,parts:[it]});
+    }
+    for(const c of cells){c.t=joinParts(c.parts);c.cx=(c.x1+c.x2)/2}
+    return cells.filter(c=>c.t);
+  });
+}
+
+const isNum=t=>/^[\d\s:.,٫\-]+$/.test(normDigits(t))&&/\d/.test(normDigits(t));
+const hasLetters=t=>/[\p{L}]/u.test(t);
+
+function extract(lines){
+  const out=[];let cols=null;
+  for(const cells of lines){
+    const all=cells.map(c=>c.t).join(' ');
+    const hn=cells.find(c=>HEAD_NAME.test(c.t)),hl=cells.find(c=>HEAD_LATE.test(c.t));
+    if(hn&&hl&&hn!==hl){cols=cells.map(c=>({cx:c.cx,role:c===hn?'n':c===hl?'l':''}));continue}
+    if(cols){
+      const buckets=cols.map(()=>[]);
+      for(const c of cells)for(const p of c.parts){
+        const mid=p.x+p.w/2;let bi=0;
+        cols.forEach((col,i)=>{if(Math.abs(col.cx-mid)<Math.abs(cols[bi].cx-mid))bi=i});
+        buckets[bi].push(p);
+      }
+      const nameT=joinParts(buckets[cols.findIndex(c=>c.role==='n')]);
+      const lateT=joinParts(buckets[cols.findIndex(c=>c.role==='l')]);
+      if(hasLetters(nameT)&&!isNum(nameT)&&lateT&&!HEAD_LATE.test(lateT)){out.push(mk(nameT,lateT));continue}
+    }
+    // fallback: guess from the line itself
+    const g=guess(cells);if(g)out.push(g);
+  }
+  return out.filter(r=>r.name.length>1&&!HEAD_NAME.test(r.name)&&!/المجموع|الإجمالي|الاجمالي|total/i.test(r.name));
+}
+
+function guess(cells){
+  const words=cells.filter(c=>hasLetters(c.t)&&!isNum(c.t));
+  const nums=cells.filter(c=>isNum(c.t));
+  if(!words.length||!nums.length)return null;
+  const name=words.sort((a,b)=>b.t.length-a.t.length)[0].t;
+  if(name.split(' ').length>6)return null;
+  const time=nums.find(c=>/\d{1,2}:\d{2}/.test(normDigits(c.t)));
+  let late=time;
+  if(!late){
+    // drop a leading serial number (smallest x for LTR, largest for RTL) when there are several numbers
+    let n=[...nums];
+    if(n.length>1){const ar=AR.test(name);n.sort((a,b)=>ar?b.cx-a.cx:a.cx-b.cx);n=n.slice(1)}
+    late=n[n.length-1];
+  }
+  return mk(name,late.t);
+}
+
+function mk(name,late){return{name:name.replace(/\s+/g,' ').trim().replace(/^[\d٠-٩]+[\s.\-)]*|[\s(\-]*[\d٠-٩]+$/g,'').trim(),late:normDigits(late).trim()}}
+
+/* ---------- speech text ---------- */
+function plural(n,one,two,few,many){n=Math.round(n*100)/100;if(n===1)return one;if(n===2)return two;if(n>=3&&n<=10&&Number.isInteger(n))return `${n} ${few}`;return `${n} ${many}`}
+function lateText(raw){
+  const v=normDigits(raw).trim();if(!v)return 'بدون تأخير';
+  const t=v.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if(t){
+    const h=+t[1],m=+t[2];if(!h&&!m)return 'بدون تأخير';
+    const hs=h?plural(h,'ساعة','ساعتين','ساعات','ساعة'):'',ms=m?plural(m,'دقيقة','دقيقتين','دقائق','دقيقة'):'';
+    return [hs,ms].filter(Boolean).join(' و ');
+  }
+  const n=parseFloat(v.replace(',','.'));
+  if(/^[\d.,\s]+$/.test(v)&&!isNaN(n)){
+    if(n===0)return 'بدون تأخير';
+    const u=$('unit').value;
+    if(u==='min')return plural(n,'دقيقة','دقيقتين','دقائق','دقيقة');
+    if(u==='hour')return plural(n,'ساعة','ساعتين','ساعات','ساعة');
+    return String(n);
+  }
+  return v;
+}
+const isZero=r=>lateText(r.late)==='بدون تأخير';
+const sayLine=r=>isZero(r)?`${r.name}، بدون تأخير`:`${r.name}، عليه تأخير ${lateText(r.late)}`;
+
+/* ---------- voices ---------- */
+const synth=window.speechSynthesis;
+function fillVoices(){
+  if(!synth)return;
+  const vs=synth.getVoices(),sel=$('voice'),keep=sel.value;
+  const ar=vs.filter(v=>/^ar/i.test(v.lang)),rest=vs.filter(v=>!/^ar/i.test(v.lang));
+  sel.innerHTML=(ar.length?'':'<option value="">افتراضي (ماكو صوت عربي بالجهاز)</option>')+ar.concat(rest).map(v=>`<option value="${esc(v.name)}">${esc(v.name)} — ${esc(v.lang)}</option>`).join('');
+  if(keep&&vs.some(v=>v.name===keep))sel.value=keep;
+}
+if(synth){fillVoices();synth.onvoiceschanged=fillVoices}
+
+function speak(text,done){
+  if(!synth){setTimeout(done,1800);return}
+  const u=new SpeechSynthesisUtterance(text);
+  const v=synth.getVoices().find(v=>v.name===$('voice').value);
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='ar-SA';
+  u.rate=+$('rate').value;
+  let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(safety);done()};
+  const safety=setTimeout(end,Math.max(4000,text.length*220/u.rate));
+  u.onend=end;u.onerror=end;
+  synth.speak(u);
+}
+
+/* ---------- player ---------- */
+function show(flip){
+  const r=rows[idx];if(!r)return;
+  const c=$('card');
+  if(flip){c.classList.remove('flip');void c.offsetWidth;c.classList.add('flip')}
+  setTimeout(()=>{
+    $('cname').textContent=r.name;
+    const z=isZero(r);$('clate').textContent=z?'بدون تأخير':'تأخير: '+lateText(r.late);$('clate').classList.toggle('zero',z);
+  },flip?250:0);
+  $('pos').textContent=`${idx+1} / ${rows.length}`;
+  $('prog').style.width=((idx+1)/rows.length*100)+'%';
+  document.querySelectorAll('#list li').forEach((li,i)=>li.classList.toggle('now',i===idx));
+}
+function nextIdx(from){let i=from+1;if($('skip0').checked)while(i<rows.length&&isZero(rows[i]))i++;return i}
+function step(){
+  if(!playing)return;
+  if(idx>=rows.length){stop('خلصت القائمة ✓');return}
+  show(said===0&&idx>0);
+  $('state').textContent='يقرا الآن…';
+  speak(sayLine(rows[idx]),()=>{
+    if(!playing)return;
+    said++;
+    const again=$('twice').checked&&said<2;
+    timer=setTimeout(()=>{
+      if(!again){said=0;const n=nextIdx(idx);if(n>=rows.length){stop('خلصت القائمة ✓');return}idx=n}
+      step();
+    },+$('gap').value*1000);
+  });
+}
+function start(){
+  if(!rows.length)return;
+  if(idx>=rows.length)idx=0;
+  if($('skip0').checked&&isZero(rows[idx])){const n=nextIdx(idx);if(n<rows.length)idx=n}
+  playing=true;said=0;$('play').textContent='⏸ إيقاف مؤقت';step();
+}
+function stop(t){playing=false;clearTimeout(timer);if(synth)synth.cancel();$('play').textContent='▶ كمّل القراءة';$('state').textContent=t||'متوقف';if(t&&t.includes('خلصت')){$('play').textContent='▶ من البداية';idx=rows.length}}
+function jump(i){const was=playing;stop();idx=Math.max(0,Math.min(rows.length-1,i));said=0;show(true);if(was)start()}
+
+/* ---------- list ---------- */
+function renderList(){
+  $('list').innerHTML=rows.map((r,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><input aria-label="الاسم" data-k="name" value="${esc(r.name)}"><input class="d" aria-label="التأخير" data-k="late" value="${esc(r.late)}" inputmode="decimal"><button aria-label="حذف" data-del>×</button></li>`).join('');
+  const late=rows.filter(r=>!isZero(r)).length;
+  $('sum').textContent=`${rows.length} اسم · ${late} متأخر`;
+  $('play').disabled=!rows.length;
+  if(idx<rows.length)show(false);
+}
+function load(list){rows=list;idx=0;stop();$('state').textContent='جاهز';$('play').textContent='▶ ابدأ القراءة';$('player').classList.remove('hide');renderList();if(!rows.length){$('cname').textContent='—';$('clate').textContent='—'}}
+
+$('list').addEventListener('input',e=>{const li=e.target.closest('li'),k=e.target.dataset.k;if(!li||!k)return;rows[+li.dataset.i][k]=e.target.value;if(+li.dataset.i===idx)show(false);
+  const late=rows.filter(r=>!isZero(r)).length;$('sum').textContent=`${rows.length} اسم · ${late} متأخر`});
+$('list').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;
+  if(e.target.hasAttribute('data-del')){rows.splice(i,1);if(idx>=rows.length)idx=Math.max(0,rows.length-1);renderList();return}
+  if(e.target.classList.contains('n'))jump(i)});
+$('list').addEventListener('dblclick',e=>{const li=e.target.closest('li');if(li)jump(+li.dataset.i)});
+
+$('add').onclick=()=>{rows.push({name:'',late:''});renderList();$('player').classList.remove('hide');const ins=$('list').querySelectorAll('li:last-child input');ins[0]&&ins[0].focus()};
+$('rev').onclick=()=>{rows.forEach(r=>r.name=r.name.split(' ').map(w=>[...w].reverse().join('')).reverse().join(' '));renderList()};
+$('sort').onclick=()=>{const val=r=>{const v=normDigits(r.late),t=v.match(/(\d+):(\d+)/);return t?(+t[1])*60+(+t[2]):parseFloat(v)||0};rows.sort((a,b)=>val(b)-val(a));idx=0;renderList()};
+
+$('play').onclick=()=>playing?stop():start();
+$('next').onclick=()=>jump(idx+1);
+$('prev').onclick=()=>jump(idx-1);
+$('again').onclick=()=>{const was=playing;stop();if(rows[idx]){playing=true;said=0;$('play').textContent='⏸ إيقاف مؤقت';show(false);$('state').textContent='يقرا الآن…';speak(sayLine(rows[idx]),()=>{if(was){said=1;step()}else stop()})}};
+$('rate').oninput=e=>$('rateV').textContent=e.target.value;
+$('gap').oninput=e=>$('gapV').textContent=e.target.value;
+$('unit').onchange=()=>show(false);
+
+$('file').onchange=e=>{const f=e.target.files[0];if(f)readPdf(f);e.target.value=''};
+const dz=$('drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('hot')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('hot')}));
+dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readPdf(f)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||$('player').classList.contains('hide'))return;
+  if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowLeft')jump(idx+1);else if(e.key==='ArrowRight')jump(idx-1)});
+if(!synth)msg('متصفحك ما يدعم القراءة بالصوت. جرّب Chrome أو Safari.');
+}
+</script>
+</body>
+</html>
