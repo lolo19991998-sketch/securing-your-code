@@ -1,0 +1,31 @@
+{
+  "title": "ريلز سينمائي - شعر عراقي",
+  "handle": "@حسابك",
+  "crossfade": 0.35,
+  "end_card": 1.2,
+  "lines": [
+    {"text": "بعدك بعيني ريحة العصر والنخل",      "shots": [2, 7]},
+    {"text": "وبدرب أهلي ضيّة ما تنطفي",          "shots": [11, 1]},
+    {"text": "أمي دعاها چان سقفي من الوجع",       "shots": [4]},
+    {"text": "وأبويه ظلّه، لو تعب ما يختفي",       "shots": [10, 3]},
+    {"text": "يا شط، خذ ضحكتنه بالدفّ والفرح",    "shots": [5, 6]},
+    {"text": "ورجّعهه لو صار الگلب منطفي",         "shots": [9]},
+    {"text": "وإذا عمري يمشي ويه الغروب",          "shots": [8]},
+    {"text": "يبقى وجهكم... شمسي اللي ما تختفي",   "shots": [12, 13]}
+  ],
+  "shots": {
+    "1":  {"dur": 1.6, "method": "AI",  "move": "pan_right", "scene": "driving an old car at sunset, his wife sitting beside him looking out the window", "shot": "medium shot from passenger side", "motion": "car gently moving forward, background scenery sliding past, warm light flickering across faces"},
+    "2":  {"dur": 1.6, "method": "AI",  "move": "push_in",   "scene": "close-up of his eyes behind the glasses reflecting the orange sunset", "shot": "extreme close-up", "motion": "very slow push-in toward the eyes, sunset reflection shimmering slightly in the glasses"},
+    "3":  {"dur": 1.6, "method": "KB",  "move": "pull_out",  "scene": "sitting on a wooden bench under a blossoming tree with his elderly mother and father", "shot": "wide shot", "motion": ""},
+    "4":  {"dur": 2.8, "method": "AI",  "move": "push_in",   "scene": "his elderly mother holding his hand, soft smile", "shot": "close-up on hands and faces", "motion": "very subtle breathing, her thumb gently moving over his hand, soft light flicker"},
+    "5":  {"dur": 1.6, "method": "AI",  "move": "pan_left",  "scene": "old Iraqi village market (souq) at golden hour, people celebrating with frame drums (daf)", "shot": "wide establishing shot", "motion": "crowd joyfully beating frame drums, slight handheld feel, dust glowing in sunset light"},
+    "6":  {"dur": 1.6, "method": "KB",  "move": "push_in",   "scene": "the man walking through the celebrating crowd, smiling softly", "shot": "medium tracking shot", "motion": ""},
+    "7":  {"dur": 1.6, "method": "KB",  "move": "pan_right", "scene": "Tigris river with palm trees silhouetted against the sunset, small wooden boat", "shot": "wide landscape, no people", "motion": ""},
+    "8":  {"dur": 2.8, "method": "KB",  "move": "pull_out",  "scene": "the man standing alone on the riverbank looking at the water", "shot": "back view, medium-wide", "motion": ""},
+    "9":  {"dur": 2.8, "method": "AI",  "move": "push_in",   "scene": "his wife laughing in the car, light flares through the windshield", "shot": "close-up", "motion": "natural soft laugh without speaking, hair and scarf moving slightly, light flares drifting"},
+    "10": {"dur": 1.6, "method": "KB",  "move": "push_in",   "scene": "his father's wrinkled hands on a walking cane", "shot": "macro close-up", "motion": ""},
+    "11": {"dur": 1.6, "method": "KB",  "move": "tilt_up",   "scene": "dusty alley of an old Baghdadi house with shanasheel wooden balconies", "shot": "low angle", "motion": ""},
+    "12": {"dur": 1.6, "method": "AI",  "move": "push_in",   "scene": "the man closing his eyes, a tear on his cheek, warm backlight", "shot": "extreme close-up", "motion": "eyes slowly closing, a single tear rolling down, very subtle breathing"},
+    "13": {"dur": 2.2, "method": "KB",  "move": "pull_out",  "scene": "the empty bench under the blossoming tree, petals falling", "shot": "wide, melancholic ending", "motion": ""}
+  }
+}

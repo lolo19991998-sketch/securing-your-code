@@ -1,0 +1,23 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Poem,Noto Naskh Arabic,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H5A000000,1,0,0,0,100,100,0,0,1,0,3,2,80,80,384,178
+Style: Handle,Noto Naskh Arabic,54,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,40,40,0,178
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:03.15,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}بعدك بعيني ريحة العصر والنخل
+Dialogue: 0,0:00:03.30,0:00:06.35,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}وبدرب أهلي ضيّة ما تنطفي
+Dialogue: 0,0:00:06.50,0:00:09.15,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}أمي دعاها چان سقفي من الوجع
+Dialogue: 0,0:00:09.30,0:00:12.35,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}وأبويه ظلّه، لو تعب ما يختفي
+Dialogue: 0,0:00:12.50,0:00:15.55,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}يا شط، خذ ضحكتنه بالدفّ والفرح
+Dialogue: 0,0:00:15.70,0:00:18.35,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}ورجّعهه لو صار الگلب منطفي
+Dialogue: 0,0:00:18.50,0:00:21.15,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}وإذا عمري يمشي ويه الغروب
+Dialogue: 0,0:00:21.30,0:00:24.95,Poem,,0,0,0,,{\fad(300,250)\move(540,1560,540,1536,0,300)}يبقى وجهكم... شمسي اللي ما تختفي
+Dialogue: 0,0:00:25.15,0:00:26.20,Handle,,0,0,0,,{\fad(250,0)}@حسابك
